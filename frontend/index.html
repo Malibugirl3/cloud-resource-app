@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cloud Resources — 云资源管理控制台</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <!-- ========== Navigation ========== -->
+    <nav class="nav">
+      <div class="nav-brand">
+        <div class="nav-logo">☁</div>
+        <span class="nav-title">Cloud Resources</span>
+      </div>
+      <div class="nav-right">
+        <span class="nav-badge"><span class="nav-dot"></span>系统运行中</span>
+      </div>
+    </nav>
+
+    <!-- ========== Layout ========== -->
+    <div class="layout">
+
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="side-section">
+          <div class="side-label">导航</div>
+          <a class="side-link active">
+            <span class="icon">📋</span> 资源申请
+          </a>
+        </div>
+
+        <div class="side-stats">
+          <div class="side-stat">
+            <span class="side-stat-name">全部</span>
+            <span class="side-stat-num" id="totalCount">0</span>
+          </div>
+          <div class="side-stat">
+            <span class="side-stat-name">待审批</span>
+            <span class="side-stat-num" style="color:var(--warning)" id="pendingCount">0</span>
+          </div>
+          <div class="side-stat">
+            <span class="side-stat-name">已通过</span>
+            <span class="side-stat-num" style="color:var(--success)" id="approvedCount">0</span>
+          </div>
+          <div class="side-stat">
+            <span class="side-stat-name">已拒绝</span>
+            <span class="side-stat-num" style="color:var(--danger)" id="rejectedCount">0</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ========== Main ========== -->
+      <main class="main">
+
+        <!-- Page Header -->
+        <div class="page-header">
+          <div>
+            <h1>资源申请管理</h1>
+            <p>管理云主机、数据库、存储等资源的申请与审批流程</p>
+          </div>
+          <div class="header-actions">
+            <select id="statusFilter" class="select">
+              <option value="">全部状态</option>
+              <option value="pending">待审批</option>
+              <option value="approved">已通过</option>
+              <option value="rejected">已拒绝</option>
+            </select>
+            <button id="refreshButton" class="btn btn-secondary">刷新</button>
+            <button id="showCreatePanelBtn" class="btn btn-primary">+ 新建申请</button>
+          </div>
+        </div>
+
+        <!-- Create Panel -->
+        <div class="create-panel card" id="createPanel" style="display:none">
+          <div class="card-header">
+            <h3>新建资源申请</h3>
+            <button class="btn btn-icon btn-ghost" id="closeCreatePanelBtn" title="关闭">&times;</button>
+          </div>
+          <div class="card-body">
+            <form id="requestForm">
+              <div class="form-grid">
+                <div>
+                  <label class="form-label">申请人</label>
+                  <input id="applicant" name="applicant" class="input" style="width:100%" placeholder="输入申请人姓名" required />
+                </div>
+                <div>
+                  <label class="form-label">资源类型</label>
+                  <select id="resourceType" name="resource_type" class="select" style="width:100%" required>
+                    <option value="Cloud Server">云主机 ECS</option>
+                    <option value="GaussDB">GaussDB 数据库</option>
+                    <option value="Object Storage">对象存储 OBS</option>
+                    <option value="Big Data Cluster">大数据集群</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="form-label">资源规格</label>
+                  <input id="specification" name="specification" class="input" style="width:100%" placeholder="例如：2 vCPU / 4 GiB / 40 GB SSD" required />
+                </div>
+                <div>
+                  <label class="form-label">使用天数</label>
+                  <input id="durationDays" name="duration_days" type="number" min="1" value="7" class="input" style="width:100%" required />
+                </div>
+                <div class="full">
+                  <label class="form-label">申请用途</label>
+                  <textarea id="purpose" name="purpose" class="textarea" placeholder="请描述资源的使用场景与用途..." required></textarea>
+                  <p class="form-hint">请尽可能详细地描述，以便审批人员快速了解需求</p>
+                </div>
+                <div class="full form-actions">
+                  <button type="submit" class="btn btn-primary">提交申请</button>
+                  <button type="reset" class="btn btn-secondary">清空</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:56px">ID</th>
+                  <th style="width:80px">申请人</th>
+                  <th style="width:120px">资源类型</th>
+                  <th>规格</th>
+                  <th style="width:64px">天数</th>
+                  <th style="width:80px">状态</th>
+                  <th style="width:210px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="requestTableBody">
+                <tr><td colspan="7" class="empty-state">
+                  <div class="empty-icon">📦</div>
+                  <p>暂无申请记录</p>
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Detail Panel -->
+        <div class="card" id="detailCard" style="display:none;margin-top:16px">
+          <div class="card-header">
+            <h3>申请详情</h3>
+            <button class="btn btn-icon btn-ghost" id="closeDetailBtn" title="关闭">&times;</button>
+          </div>
+          <div class="detail-grid" id="detailContent"></div>
+        </div>
+
+      </main>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

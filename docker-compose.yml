@@ -1,0 +1,42 @@
+services:
+  db:
+    image: enmotech/opengauss:latest
+    container_name: cloud-resource-db
+    privileged: true          
+    shm_size: 1gb            
+    environment:
+      GS_PASSWORD: Gaussdb@123 
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/opengauss
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: cloud-resource-backend
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: postgres
+      DB_USER: appuser        
+      DB_PASSWORD: App_1234@ws 
+      DB_CONNECT_RETRIES: 30
+    depends_on:
+      - db
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: cloud-resource-frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+volumes:
+  db-data:
